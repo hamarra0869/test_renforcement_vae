@@ -168,7 +168,7 @@ function loadQR(link,box){
   s.onerror=()=>{box.textContent='(Code QR indisponible hors connexion)';box.style.fontSize='12px'};
   document.head.append(s)}
 /* ===================== MODE AGENT ===================== */
-const KEY='vae_conseiller_'+(EXPERT?EXPERT.t:'x');
+const KEY='vae_conseiller_r2_'+(EXPERT?EXPERT.t:'x');
 let S={ident:{nom:'',prenoms:'',centre:''},answers:{},end:null,started:null,done:null},tick=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.ident)S=s}catch(e){}}
@@ -210,7 +210,7 @@ function renderTest(){
   upd();clearInterval(tick);
   tick=setInterval(()=>{const left=S.end-Date.now();timer.textContent=fmt(left);timer.classList.toggle('low',left<=3*60000);
     if(left<=0){clearInterval(tick);document.querySelectorAll('.modal').forEach(x=>x.remove());finish()}},500)}
-function finish(){clearInterval(tick);S.done={...compute(S.answers),code:codeOf(S.answers),at:Date.now()};save();renderResult()}
+function finish(){clearInterval(tick);let tn=0;try{tn=(+localStorage.getItem(KEY+'n')||0)+1;localStorage.setItem(KEY+'n',tn)}catch(e){tn=1}S.done={...compute(S.answers),code:codeOf(S.answers),at:Date.now(),tent:tn};save();renderResult()}
 function waMessage(){
   const d=S.done,id=S.ident,ok=d.pts>=SEUIL;
   const dt=new Date(d.at).toLocaleString('fr-FR',{dateStyle:'long',timeStyle:'short'});
@@ -219,6 +219,7 @@ function waMessage(){
    'Site de formation : '+EXPERT.s+'\n\n'+
    'Conseiller : '+id.nom+' '+id.prenoms+'\n'+
    'Centre VAE : '+id.centre+'\n\n'+
+   (d.tent>1?'Tentative n° '+d.tent+'\n':'')+
    'Score : '+d.pts+' / '+NQ+' ('+Math.round(d.pts/NQ*100)+' %) – '+(ok?'ATTESTÉ':'NON ATTESTÉ')+'\n'+
    'Bonnes : '+d.bons+' · Mauvaises : '+d.mauv+' · Sans réponse : '+d.vides+'\n'+
    'Code de réponses : '+d.code+'\n'+
@@ -231,7 +232,7 @@ function renderResult(){
     el('div',{class:'score'},d.pts+' / '+NQ),el('p',{},Math.round(d.pts/NQ*100)+' %  ·  seuil : '+SEUIL+' / '+NQ),
     el('span',{class:'dec '+(ok?'p':'f')},ok?'Attesté':'Non attesté'),
     el('table',{style:'margin-top:14px'},el('tr',{},el('td',{},'Bonnes réponses'),el('td',{},String(d.bons))),el('tr',{},el('td',{},'Mauvaises réponses'),el('td',{},String(d.mauv))),el('tr',{},el('td',{},'Sans réponse'),el('td',{},String(d.vides)))),
-    el('p',{style:'font-size:13px;color:var(--mut)'},dt),
+    el('p',{style:'font-size:13px;color:var(--mut)'},dt+(d.tent>1?'  ·  Tentative n° '+d.tent:'')),
     el('p',{style:'font-size:13px;margin-bottom:4px'},'Code de réponses :'),el('div',{class:'code'},d.code)));
   const msg=waMessage();
   const note=el('div');
@@ -242,6 +243,7 @@ function renderResult(){
   app.append(c);
   app.append(el('div',{class:'row noprint',style:'justify-content:flex-start'},
     el('button',{class:'sec',onclick:()=>{try{window.print()}catch(e){}}},'Imprimer / PDF'),
+    el('button',{class:'sec',onclick:()=>modal('Reprendre le test depuis le début ? Ce résultat sera effacé de cet appareil.','Reprendre',()=>{const idt=S.ident;reset();S.ident=idt;save();renderStart()})},'Reprendre le test'),
     el('button',{class:'sec',onclick:()=>modal('Effacer ce résultat et passer à un nouveau conseiller ?','Nouveau conseiller',()=>{reset();renderStart()})},'Nouveau conseiller')),footer())}
 /* ---------- démarrage ---------- */
 /* ---------- PWA : manifeste intégré (aucun autre fichier nécessaire) ---------- */
